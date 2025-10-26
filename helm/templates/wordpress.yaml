@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wordpress
+  namespace: wordpress
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: wordpress
+  template:
+    metadata:
+      labels:
+        app: wordpress
+    spec:
+      initContainers:
+      - name: init-wordpress
+        image: alpine:3.18
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          # Only populate the PVC if it's empty
+          if [ -z "$(ls -A /var/www/html 2>/dev/null)" ]; then
+            echo "Populating /var/www/html with WordPress..."
+            apk add --no-cache curl tar gzip >/dev/null
+            curl -fsSL https://wordpress.org/latest.tar.gz -o /tmp/latest.tar.gz
+            mkdir -p /var/www/html
+            tar -xzf /tmp/latest.tar.gz -C /var/www/html --strip-components=1
+            # set ownership to www-data (UID 82), ignore errors if not available
+            chown -R 82:82 /var/www/html || true
+          else
+            echo "/var/www/html is not empty, skipping populate"
+          fi
+        volumeMounts:
+        - name: wp-storage
+          mountPath: /var/www/html
+      containers:
+      - name: wordpress
+        image: lavishpal/wordpress-custom:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: WORDPRESS_DB_HOST
+          value: mysql
+        - name: WORDPRESS_DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: database
+        - name: WORDPRESS_DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: user
+        - name: WORDPRESS_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: password
+        ports:
+        - containerPort: 9000
+        volumeMounts:
+        - name: wp-storage
+          mountPath: /var/www/html
+      volumes:
+      - name: wp-storage
+        persistentVolumeClaim:
+          claimName: wp-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wordpress
+  namespace: wordpress
+spec:
+  ports:
+  - port: 9000
+  selector:
+    app: wordpress

@@ -1,0 +1,64 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "hideControls": false,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "row",
+      "title": "WordPress / PHP-FPM",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0}
+    },
+    {
+      "type": "graph",
+      "title": "PHP-FPM Request Duration (p95)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(php_fpm_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1}
+    },
+    {
+      "type": "graph",
+      "title": "PHP-FPM Active Processes",
+      "targets": [
+        {"expr": "php_fpm_active_processes", "legendFormat": "active", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 1}
+    },
+    {
+      "type": "graph",
+      "title": "Nginx Requests (5xx)",
+      "targets": [
+        {"expr": "sum(rate(nginx_http_requests_total{status=~\"5..\"}[5m]))", "legendFormat": "5xx/s", "refId": "A"}
+      ],
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 9}
+    },
+    {
+      "type": "graph",
+      "title": "Nginx Active Connections",
+      "targets": [
+        {"expr": "nginx_connections_active", "legendFormat": "active", "refId": "A"}
+      ],
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 9}
+    }
+  ],
+  "schemaVersion": 16,
+  "style": "dark",
+  "tags": ["wordpress", "php", "nginx"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "WordPress Overview",
+  "uid": "wordpress-overview",
+  "version": 1
+}

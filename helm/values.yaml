@@ -1,0 +1,7 @@
+namespace: wordpress
+replicaCount: 2
+
+mysql:
+  password: "Password123"
+  database: "wordpress"
+  user: "wpuser"

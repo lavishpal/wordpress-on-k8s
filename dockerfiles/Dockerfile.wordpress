@@ -1,0 +1,19 @@
+FROM php:8.2-fpm
+
+RUN mkdir -p /var/www/html && \
+    apt-get update && apt-get install -y \
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libzip-dev \
+        wget && \
+    docker-php-ext-configure gd --with-jpeg && \
+    docker-php-ext-install gd mysqli pdo_mysql zip && \
+    wget https://wordpress.org/latest.tar.gz && \
+    tar -xzf latest.tar.gz && \
+    mv wordpress/* /var/www/html/ && \
+    rm -rf wordpress latest.tar.gz && \
+    chown -R www-data:www-data /var/www/html
+
+WORKDIR /var/www/html
+EXPOSE 9000
+CMD ["php-fpm"]

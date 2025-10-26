@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: wordpress
+data:
+  nginx.conf: |
+    events { worker_connections 1024; }
+    http {
+      upstream wordpress-upstream {
+        server wordpress:9000;
+      }
+      server {
+        listen 80;
+        root /var/www/html;
+        index index.php;
+        
+        location / {
+          try_files $uri $uri/ /index.php?$args;
+        }
+        
+        location ~ \.php$ {
+          fastcgi_pass wordpress-upstream;
+          fastcgi_index index.php;
+          fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+          include /opt/openresty/nginx/conf/fastcgi_params;
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  namespace: wordpress
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: lavishpal/nginx-custom:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: nginx-config
+          mountPath: /opt/openresty/nginx/conf/nginx.conf
+          subPath: nginx.conf
+        - name: wp-storage
+          mountPath: /var/www/html
+      volumes:
+      - name: nginx-config
+        configMap:
+          name: nginx-config
+      - name: wp-storage
+        persistentVolumeClaim:
+          claimName: wp-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+  namespace: wordpress
+spec:
+  type: NodePort
+  ports:
+  - port: 80
+    nodePort: 30080
+  selector:
+    app: nginx
