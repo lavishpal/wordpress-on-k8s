@@ -155,7 +155,3 @@ ServiceMonitor resources are the recommended way to have `kube-prometheus-stack`
 - Keep dashboards parameterized (namespace/pod selectors).
 - Alert on symptoms (error rates, latency), not only on numeric thresholds.
 - Keep exporters up-to-date and run them with minimal privileges.
-
----
-
-If you want, I can generate a set of `ServiceMonitor` manifests and example Grafana dashboard JSON files and commit them under `monitoring/` in this repo. These will be ready to deploy with `kube-prometheus-stack`.
